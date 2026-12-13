@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xgo Content Repurposer v1.0</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 90px);max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:4px 0}.sub{color:#94a3b8;font-size:13px;margin:0 0 14px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;margin-bottom:12px}
+label{font-size:13px;color:#94a3b8;display:block;margin:8px 0 4px}
+input,textarea,select{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px;font-size:15px}
+textarea{min-height:110px;resize:vertical}
+button{background:#f97316;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer}
+button.secondary{background:#334155}button.small{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.pill{display:inline-block;background:#0f172a;border:1px solid #334155;border-radius:999px;padding:4px 10px;font-size:12px;margin:2px}
+.post{border:1px solid #334155;border-radius:12px;padding:12px;margin:10px 0;background:#0f172a}
+.post h3{margin:0 0 6px;font-size:16px}.meta{color:#94a3b8;font-size:12px}
+.fav{color:#fbbf24}.hidden{display:none}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.tabs button{white-space:nowrap}
+.notice{background:#78350f;border:1px solid #f59e0b;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #334155;padding:8px 4px;text-align:left}
+@media(max-width:480px){h1{font-size:19px}}
+</style></head><body>
+<h1>✂️ Xgo Content Repurposer</h1>
+<p class="sub">Turn one long video / podcast into 20–30 short-form posts. Planning &amp; ideas only — no real video cutting, no posting to socials.</p>
+<div class="notice">Planning tool only. It generates post ideas, captions, hooks and a schedule from the title / transcript / notes you paste. It does not cut video, upload, or post to YouTube, TikTok or Instagram.</div>
+
+<div class="tabs">
+<button id="tabGenerate" onclick="showTab('generate')">Generate</button>
+<button id="tabSchedule" class="secondary" onclick="showTab('schedule')">Schedule</button>
+<button id="tabFavs" class="secondary" onclick="showTab('favs')">Favourites <span id="favCount">0</span></button>
+</div>
+
+<div id="tab-generate" class="card">
+<label for="title">Video / podcast title</label>
+<input id="title" value="How I built my first app in a weekend" placeholder="e.g. How I built my first app in a weekend">
+<label for="source">Transcript / notes — paste key points, quotes, timestamps (one per line)</label>
+<textarea id="source" placeholder="Paste transcript or notes here, one idea per line. Example:
+00:00 I started with no code experience
+02:15 The first app failed
+05:40 The trick that saved the project
+...">00:00 I started with no code experience
+02:15 My first app failed completely
+05:40 The trick that saved the project
+09:10 How I got my first 100 users
+14:20 The tool I wish I knew earlier
+18:00 What I would do differently next time</textarea>
+<div class="row">
+<div><label for="platform">Platforms</label><select id="platform"><option>All — YouTube Shorts, TikTok, Instagram</option><option>YouTube Shorts</option><option>TikTok</option><option>Instagram Reels</option></select></div>
+<div><label for="count">Number of posts</label><select id="count"><option value="20">20 posts</option><option value="25" selected>25 posts</option><option value="30">30 posts</option></select></div>
+<div><label for="tone">Tone</label><select id="tone"><option>Energetic</option><option>Calm &amp; helpful</option><option>Funny</option><option>Motivational</option></select></div>
+</div>
+<div class="row" style="margin-top:12px"><button id="generateBtn" onclick="generate()">Generate posts</button><button class="secondary" onclick="loadSample()">Load sample</button><button class="secondary" onclick="clearAll()">Clear</button></div>
+<p id="status" class="meta"></p>
+</div>
+
+<div id="tab-schedule" class="card hidden">
+<h2 style="margin:0 0 8px;font-size:17px">Posting schedule</h2>
+<p class="meta">One post per day, starting tomorrow, across your chosen platforms. Edit dates in the table — this is a plan, nothing is posted automatically.</p>
+<div class="row"><div><label for="startDate">Start date</label><input id="startDate" type="date"></div><div><label for="perDay">Posts per day</label><select id="perDay"><option value="1" selected>1 per day</option><option value="2">2 per day</option><option value="3">3 per day</option></select></div></div>
+<button style="margin-top:10px" onclick="buildSchedule()">Build schedule</button>
+<div id="scheduleOut" style="margin-top:10px"></div>
+</div>
+
+<div id="tab-favs" class="card hidden"><h2 style="margin:0 0 8px;font-size:17px">Favourites</h2><div id="favOut"><p class="meta">No favourites yet — tap ★ on a post to save it here.</p></div></div>
+
+<div id="results"></div>
+<div class="card"><h2 style="margin:0 0 8px;font-size:17px">Thumbnail text ideas</h2><div id="thumbs"></div></div>
+<div class="card"><button onclick="exportAll()">Export all as text</button> <button class="secondary" onclick="copyAll()">Copy all captions</button><p id="exportStatus" class="meta"></p><textarea id="exportOut" class="hidden" readonly></textarea></div>
+
+<script>
+let posts=[], favs=new Set();
+const hooks=["Stop doing this…","Nobody tells you this…","I wish I knew this sooner","The truth about…","3 mistakes to avoid","Watch this before you…","This changed everything","POV: you finally…","The secret nobody shares","Day 1 of…","I tried it so you don't have to","Here's the shortcut"];
+const hashtags=["#shorts","#learnontiktok","#reels","#howto","#tips","#creator","#australia","#buildinpublic"];
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function lines(){return document.getElementById('source').value.split('\n').map(s=>s.trim()).filter(Boolean)}
+function parseLine(l){let m=l.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*[-–]?\s*(.*)$/);return m?{time:m[1],text:m[2]||l}:{time:'',text:l}}
+function generate(){
+ const title=document.getElementById('title').value.trim()||'Untitled video';
+ const src=lines(); if(!src.length){document.getElementById('status').textContent='Paste at least one transcript line first.';return}
+ const n=parseInt(document.getElementById('count').value,10), tone=document.getElementById('tone').value, plat=document.getElementById('platform').value;
+ posts=[]; const parsed=src.map(parseLine);
+ for(let i=0;i<n;i++){const p=parsed[i%parsed.length]; const hook=hooks[i%hooks.length];
+  const caption=`${hook} — ${p.text} Full story in "${title}". ${tone} take, part ${i+1}.`;
+  posts.push({id:i+1,time:p.time||'—',hook,topic:p.text,caption,hashtags:hashtags.slice(0,3+(i%3)).join(' '),platform:plat.includes('All')?['YouTube Shorts','TikTok','Instagram Reels'][i%3]:plat});}
+ window.posts=posts; render(); buildSchedule();
+ document.getElementById('status').textContent=n+' post ideas generated from '+parsed.length+' source points.';
+}
+function render(){
+ const el=document.getElementById('results');
+ el.innerHTML='<div class="card"><h2 style="margin:0;font-size:17px">Post ideas ('+posts.length+')</h2></div>'+posts.map(p=>`
+ <article class="post" data-id="${p.id}"><h3>#${p.id} — ${esc(p.hook)}</h3>
+ <p class="meta">Clip ${esc(p.time)} · ${esc(p.platform)}</p>
+ <p><strong>Topic:</strong> ${esc(p.topic)}</p>
+ <p><strong>Caption:</strong> <span class="caption">${esc(p.caption)}</span></p>
+ <p>${esc(p.hashtags)}</p>
+ <div class="row"><button class="small" onclick="copyCaption(${p.id})">Copy caption</button><button class="small secondary" onclick="editCaption(${p.id})">Edit</button><button class="small secondary ${favs.has(p.id)?'fav':''}" onclick="toggleFav(${p.id})">★ ${favs.has(p.id)?'Saved':'Favourite'}</button></div></article>`).join('');
+ document.getElementById('thumbs').innerHTML=posts.slice(0,10).map((p,i)=>`<span class="pill">${esc(p.topic.toUpperCase().slice(0,28))}</span>`).join('');
+ document.getElementById('favCount').textContent=favs.size;
+ const fo=document.getElementById('favOut');
+ fo.innerHTML=favs.size?posts.filter(p=>favs.has(p.id)).map(p=>`<p><strong>#${p.id}</strong> ${esc(p.caption)}</p>`).join(''):'<p class="meta">No favourites yet — tap ★ on a post to save it here.</p>';
+}
+function copyText(t,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t)}document.getElementById('exportStatus').textContent=msg||'Copied.'}
+function copyCaption(id){let p=posts.find(x=>x.id===id);if(p)copyText(p.caption+' '+p.hashtags,'Caption copied for post #'+id)}
+function copyAll(){copyText(posts.map(p=>`#${p.id} ${p.caption} ${p.hashtags}`).join('\n'),'All captions copied.')}
+function editCaption(id){let p=posts.find(x=>x.id===id);if(!p)return;let v=prompt('Edit caption',p.caption);if(v!==null){p.caption=v;render()}}
+function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);window.favs=favs;render()}
+function showTab(n){['generate','schedule','favs'].forEach(t=>{document.getElementById('tab-'+t).classList.toggle('hidden',t!==n);document.getElementById('tab'+t[0].toUpperCase()+t.slice(1)).classList.toggle('secondary',t!==n)})}
+function buildSchedule(){
+ if(!posts.length){document.getElementById('scheduleOut').innerHTML='<p class="meta">Generate posts first.</p>';return}
+ let d=document.getElementById('startDate').value?new Date(document.getElementById('startDate').value+'T00:00:00'):new Date(Date.now()+86400000);
+ let per=parseInt(document.getElementById('perDay').value,10);
+ let rows='',day=new Date(d);
+ for(let i=0;i<posts.length;i++){if(i%per===0&&i>0)day=new Date(day.getTime()+86400000);
+  rows+=`<tr><td>${day.toLocaleDateString('en-AU')}</td><td>#${posts[i].id}</td><td>${esc(posts[i].platform)}</td><td>${esc(posts[i].hook)}</td></tr>`}
+ document.getElementById('scheduleOut').innerHTML='<table><tr><th>Date</th><th>Post</th><th>Platform</th><th>Hook</th></tr>'+rows+'</table>';
+}
+function exportAll(){let t=posts.map(p=>`POST #${p.id} [${p.time}] ${p.platform}\nHook: ${p.hook}\nTopic: ${p.topic}\nCaption: ${p.caption}\n${p.hashtags}\n`).join('\n');let o=document.getElementById('exportOut');o.classList.remove('hidden');o.value=t;o.style.minHeight='200px';document.getElementById('exportStatus').textContent='Export ready — copy from the box below.'}
+function loadSample(){document.getElementById('title').value='How I built my first app in a weekend';document.getElementById('source').value='00:00 I started with no code experience\n02:15 My first app failed completely\n05:40 The trick that saved the project\n09:10 How I got my first 100 users\n14:20 The tool I wish I knew earlier\n18:00 What I would do differently next time'}
+function clearAll(){document.getElementById('title').value='';document.getElementById('source').value='';posts=[];window.posts=posts;favs=new Set();window.favs=favs;document.getElementById('results').innerHTML='';document.getElementById('thumbs').innerHTML='';document.getElementById('status').textContent='Cleared.'}
+document.addEventListener('DOMContentLoaded',()=>{let d=new Date(Date.now()+86400000);document.getElementById('startDate').value=d.toISOString().slice(0,10)});
+</script><footer class="xgo-copyright" style="text-align:center;font-size:12px;opacity:.7;padding:12px;">© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.</footer>
+</body></html>
